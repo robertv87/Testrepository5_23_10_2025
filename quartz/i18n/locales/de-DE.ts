@@ -59,6 +59,9 @@ export default {
     contentMeta: {
       readingTime: ({ minutes }) => `${minutes} Min. Lesezeit`,
     },
+    footnotes: {
+      title: "Fußnoten",
+    },
   },
   pages: {
     rss: {
