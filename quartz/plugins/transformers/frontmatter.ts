@@ -3,9 +3,12 @@ import remarkFrontmatter from "remark-frontmatter"
 import { QuartzTransformerPlugin } from "../types"
 import yaml from "js-yaml"
 import toml from "toml"
-import { FilePath, FullSlug, getFileExtension, slugifyFilePath, slugTag } from "../../util/path"
+import { FilePath, FullSlug, getFileExtension, joinSegments, slugifyFilePath, slugTag } from "../../util/path"
 import { QuartzPluginData } from "../vfile"
 import { i18n } from "../../i18n"
+import { Argv } from "../../util/ctx"
+import { VFile } from "vfile"
+
 
 export interface Options {
   delimiters: string | [string, string]
@@ -19,7 +22,10 @@ const defaultOptions: Options = {
 
 function coalesceAliases(data: { [key: string]: any }, aliases: string[]) {
   for (const alias of aliases) {
-    if (data[alias] !== undefined && data[alias] !== null) return data[alias]
+    if (data[alias] !== undefined && data[alias] !== null) {
+      if (typeof data[alias] === "string") return [data[alias]]
+      return data[alias]
+    }
   }
 }
 
@@ -40,13 +46,14 @@ function coerceToArray(input: string | string[]): string[] | undefined {
     .map((tag: string | number) => tag.toString())
 }
 
-function getAliasSlugs(aliases: string[]): FullSlug[] {
-  const res: FullSlug[] = []
-  for (const alias of aliases) {
-    const isMd = getFileExtension(alias) === "md"
-    const mockFp = isMd ? alias : alias + ".md"
-    const slug = slugifyFilePath(mockFp as FilePath)
-    res.push(slug)
+export function getAliasSlugs(aliases: string[], _argv: Argv, file: VFile): FullSlug[] {
+  const slugs: FullSlug[] = aliases.map(
+    (alias) => (alias.startsWith("/") ? alias : `/${alias}`) as FullSlug,
+  )
+  const permalink = file.data.frontmatter?.permalink
+  if (typeof permalink === "string") {
+    const absolutePermalink = permalink.startsWith("/") ? permalink : `/${permalink}`
+    slugs.push(absolutePermalink as FullSlug)
   }
 
   return res
@@ -145,6 +152,7 @@ declare module "vfile" {
         published: string
         description: string
         socialDescription: string
+        permalink: string
         publish: boolean | string
         draft: boolean | string
         lang: string
