@@ -1,7 +1,7 @@
 import FlexSearch, { DefaultDocumentSearchResults } from "flexsearch"
-import { ContentDetails } from "../../plugins/emitters/contentIndex"
-import { registerEscapeHandler, removeAllChildren } from "./util"
+import { registerEscapeHandler, removeAllChildren, dispatchRenderEvent } from "./util"
 import { FullSlug, normalizeRelativeURLs, resolveRelative } from "../../util/path"
+import { contentDecryptedEventListener, decryptContent } from "../../util/encryption"
 
 interface Item {
   id: number
@@ -50,6 +50,7 @@ const fetchContentCache: Map<FullSlug, Element[]> = new Map()
 const contextWindowWords = 30
 const numSearchResults = 8
 const numTagResults = 5
+const RENDER_DELAY_MS = 100
 
 const tokenizeTerm = (term: string) => {
   const tokens = term.split(/\s+/).filter((t) => t.trim() !== "")
@@ -271,10 +272,16 @@ async function setupSearch(searchElement: Element, currentSlug: FullSlug, data: 
 
   const formatForDisplay = (term: string, id: number) => {
     const slug = idDataMap[id]
+    let title = data[slug].title
+
+    if (data[slug].encryptionResult) {
+      title = (data[slug].decrypted ? "🔓 " : "🔒 ") + data[slug].title
+    }
+
     return {
       id,
       slug,
-      title: searchType === "tags" ? data[slug].title : highlight(term, data[slug].title ?? ""),
+      title: searchType === "tags" ? title : highlight(term, title ?? ""),
       content: highlight(term, data[slug].content ?? "", true),
       tags: highlightTags(term.substring(1), data[slug].tags),
     }
@@ -395,6 +402,9 @@ async function setupSearch(searchElement: Element, currentSlug: FullSlug, data: 
       (a, b) => b.innerHTML.length - a.innerHTML.length,
     )
     highlights[0]?.scrollIntoView({ block: "start" })
+    await new Promise((resolve) => setTimeout(resolve, RENDER_DELAY_MS))
+
+    dispatchRenderEvent(previewInner)
   }
 
   async function onType(e: HTMLElementEventMap["input"]) {
@@ -476,16 +486,54 @@ async function fillDocument(data: ContentIndex) {
   if (indexPopulated) return
   let id = 0
   const promises: Array<Promise<unknown>> = []
-  for (const [slug, fileData] of Object.entries<ContentDetails>(data)) {
-    promises.push(
-      index.addAsync(id++, {
-        id,
-        slug: slug as FullSlug,
-        title: fileData.title,
-        content: fileData.content,
-        tags: fileData.tags,
-      }),
-    )
+  for (const [slug, fileData] of Object.entries(data)) {
+    if (fileData.encryptionResult) {
+      let slugId = id
+      promises.push(
+        index.addAsync(id++, {
+          id: id,
+          slug: slug as FullSlug,
+          title: fileData.title,
+          content: "",
+          tags: fileData.tags,
+        }),
+      )
+      fileData.decrypted = false
+
+      promises.push(
+        contentDecryptedEventListener(
+          slug,
+          fileData.hash!,
+          fileData.encryptionConfig!,
+          async (password) => {
+            const decryptedContent = await decryptContent(
+              fileData.encryptionResult!,
+              fileData.encryptionConfig!,
+              password,
+            )
+            fileData.decrypted = true
+
+            index.update(slugId++, {
+              id: slugId,
+              slug: slug as FullSlug,
+              title: fileData.title,
+              content: decryptedContent,
+              tags: fileData.tags,
+            })
+          },
+        ),
+      )
+    } else {
+      promises.push(
+        index.addAsync(id++, {
+          id,
+          slug: slug as FullSlug,
+          title: fileData.title,
+          content: fileData.content,
+          tags: fileData.tags,
+        }),
+      )
+    }
   }
 
   await Promise.all(promises)

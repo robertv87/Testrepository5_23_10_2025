@@ -1,6 +1,7 @@
 import { FileTrieNode } from "../../util/fileTrie"
 import { FullSlug, resolveRelative, simplifySlug } from "../../util/path"
 import { ContentDetails } from "../../plugins/emitters/contentIndex"
+import { contentDecryptedEventListener } from "../../util/encryption"
 
 type MaybeHTMLElement = HTMLElement | undefined
 
@@ -86,7 +87,16 @@ function createFileNode(currentSlug: FullSlug, node: FileTrieNode): HTMLLIElemen
   const a = li.querySelector("a") as HTMLAnchorElement
   a.href = resolveRelative(currentSlug, node.slug)
   a.dataset.for = node.slug
-  a.textContent = node.displayName
+
+  if (node.data?.encryptionResult) {
+    a.textContent = "🔒 " + node.displayName
+
+    contentDecryptedEventListener(node.slug, node.data.hash!, node.data.encryptionConfig!, () => {
+      a.textContent = "🔓 " + node.displayName
+    })
+  } else {
+    a.textContent = node.displayName
+  }
 
   if (currentSlug === node.slug) {
     a.classList.add("active")
@@ -111,6 +121,8 @@ function createFolderNode(
   const folderPath = node.slug
   folderContainer.dataset.folderpath = folderPath
 
+  let titleElement: HTMLElement
+
   if (opts.folderClickBehavior === "link") {
     // Replace button with link for link behavior
     const button = titleContainer.querySelector(".folder-button") as HTMLElement
@@ -118,11 +130,20 @@ function createFolderNode(
     a.href = resolveRelative(currentSlug, folderPath)
     a.dataset.for = folderPath
     a.className = "folder-title"
-    a.textContent = node.displayName
+    titleElement = a
     button.replaceWith(a)
   } else {
-    const span = titleContainer.querySelector(".folder-title") as HTMLElement
-    span.textContent = node.displayName
+    const span = titleContainer.querySelector(".folder-title-text") as HTMLElement
+    titleElement = span
+  }
+
+  if (node.data?.encryptionResult) {
+    titleElement.textContent = "🔒 " + node.displayName
+    contentDecryptedEventListener(folderPath, node.data.hash!, node.data.encryptionConfig!, () => {
+      titleElement.textContent = "🔓 " + node.displayName
+    })
+  } else {
+    titleElement.textContent = node.displayName
   }
 
   // if the saved state is collapsed or the default state is collapsed
@@ -173,6 +194,7 @@ async function setupExplorer(currentSlug: FullSlug) {
     )
 
     const data = await fetchData
+
     const entries = [...Object.entries(data)] as [FullSlug, ContentDetails][]
     const trie = FileTrieNode.fromEntries(entries)
 
@@ -267,6 +289,7 @@ document.addEventListener("prenav", async () => {
 
 document.addEventListener("nav", async (e: CustomEventMap["nav"]) => {
   const currentSlug = e.detail.url
+
   await setupExplorer(currentSlug)
 
   // if mobile hamburger is visible, collapse by default

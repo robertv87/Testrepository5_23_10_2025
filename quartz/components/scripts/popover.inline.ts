@@ -1,6 +1,6 @@
 import { computePosition, flip, inline, shift } from "@floating-ui/dom"
 import { normalizeRelativeURLs } from "../../util/path"
-import { fetchCanonical } from "./util"
+import { fetchCanonical, dispatchRenderEvent, addRenderListener } from "./util"
 
 const p = new DOMParser()
 let activeAnchor: HTMLAnchorElement | null = null
@@ -37,6 +37,8 @@ async function mouseEnterHandler(
         popoverInner.scroll({ top: heading.offsetTop - 12, behavior: "instant" })
       }
     }
+
+    dispatchRenderEvent(popoverInner)
   }
 
   const targetUrl = new URL(link.href)
@@ -120,8 +122,9 @@ function clearActivePopover() {
   allPopoverElements.forEach((popoverElement) => popoverElement.classList.remove("active-popover"))
 }
 
-document.addEventListener("nav", () => {
-  const links = [...document.querySelectorAll("a.internal")] as HTMLAnchorElement[]
+addRenderListener((element) => {
+  const links = [...element.querySelectorAll("a.internal")] as HTMLAnchorElement[]
+
   for (const link of links) {
     link.addEventListener("mouseenter", mouseEnterHandler)
     link.addEventListener("mouseleave", clearActivePopover)

@@ -59,6 +59,15 @@ export default {
     contentMeta: {
       readingTime: ({ minutes }) => `閱讀時間約 ${minutes} 分鐘`,
     },
+    encryption: {
+      title: "🛡️ 受限內容 🛡️",
+      enterPassword: "輸入密碼",
+      decrypt: "解密",
+      decrypting: "解密中...",
+      incorrectPassword: "密碼錯誤。請重試。",
+      decryptionFailed: "解密失敗，請檢查日誌",
+      encryptedDescription: "此檔案已加密。打開以檢視內容。",
+    },
   },
   pages: {
     rss: {

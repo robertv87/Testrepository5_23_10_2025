@@ -59,6 +59,15 @@ export default {
     contentMeta: {
       readingTime: ({ minutes }) => `${minutes} menit baca`,
     },
+    encryption: {
+      title: "🛡️ Konten Terbatas 🛡️",
+      enterPassword: "Masukkan kata sandi",
+      decrypt: "Dekripsi",
+      decrypting: "Mendekripsi...",
+      incorrectPassword: "Kata sandi salah. Silakan coba lagi.",
+      decryptionFailed: "Dekripsi gagal, periksa log",
+      encryptedDescription: "File ini terenkripsi. Buka untuk melihat konten.",
+    },
   },
   pages: {
     rss: {

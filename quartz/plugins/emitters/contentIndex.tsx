@@ -7,8 +7,11 @@ import { QuartzEmitterPlugin } from "../types"
 import { toHtml } from "hast-util-to-html"
 import { write } from "./helpers"
 import { i18n } from "../../i18n"
+import { Hash, EncryptionResult, CompleteCryptoConfig } from "../../util/encryption"
 
 export type ContentIndexMap = Map<FullSlug, ContentDetails>
+
+// Base content details without encryption-specific fields
 export type ContentDetails = {
   slug: FullSlug
   filePath: FilePath
@@ -19,6 +22,9 @@ export type ContentDetails = {
   richContent?: string
   date?: Date
   description?: string
+  encryptionConfig?: CompleteCryptoConfig
+  hash?: Hash
+  encryptionResult?: EncryptionResult
 }
 
 interface Options {
@@ -103,19 +109,25 @@ export const ContentIndex: QuartzEmitterPlugin<Partial<Options>> = (opts) => {
         const slug = file.data.slug!
         const date = getDate(ctx.cfg.configuration, file.data) ?? new Date()
         if (opts?.includeEmptyFiles || (file.data.text && file.data.text !== "")) {
-          linkIndex.set(slug, {
+          const contentDetails: ContentDetails = {
             slug,
             filePath: file.data.relativePath!,
             title: file.data.frontmatter?.title!,
             links: file.data.links ?? [],
             tags: file.data.frontmatter?.tags ?? [],
             content: file.data.text ?? "",
-            richContent: opts?.rssFullHtml
-              ? escapeHTML(toHtml(tree as Root, { allowDangerousHtml: true }))
-              : undefined,
+            richContent:
+              opts?.rssFullHtml && !file.data.encryptionResult
+                ? escapeHTML(toHtml(tree as Root, { allowDangerousHtml: true }))
+                : undefined,
             date: date,
             description: file.data.description ?? "",
-          })
+            encryptionConfig: file.data.encryptionConfig,
+            hash: file.data.hash,
+            encryptionResult: file.data.encryptionResult,
+          }
+
+          linkIndex.set(slug, contentDetails)
         }
       }
 
@@ -143,6 +155,14 @@ export const ContentIndex: QuartzEmitterPlugin<Partial<Options>> = (opts) => {
           // remove description and from content index as nothing downstream
           // actually uses it. we only keep it in the index as we need it
           // for the RSS feed
+          if (content.encryptionResult) {
+            delete content.richContent
+          } else {
+            delete content.hash
+            delete content.encryptionConfig
+            delete content.encryptionResult
+          }
+
           delete content.description
           delete content.date
           return [slug, content]

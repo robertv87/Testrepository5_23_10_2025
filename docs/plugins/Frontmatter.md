@@ -64,6 +64,13 @@ Quartz supports the following frontmatter:
   - `published`
   - `publishDate`
   - `date`
+- encrypt
+  - `encrypt`
+  - `encrypted`
+- encryptConfig
+  - Overrides for the [[plugins/Encrypt|encryptConfig]]
+- password
+  - `password`
 
 ## API
 

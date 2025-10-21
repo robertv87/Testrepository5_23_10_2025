@@ -59,6 +59,15 @@ export default {
     contentMeta: {
       readingTime: ({ minutes }) => `อ่านราว ${minutes} นาที`,
     },
+    encryption: {
+      title: "🛡️ เนื้อหาถูกจำกัด 🛡️",
+      enterPassword: "ใส่รหัสผ่าน",
+      decrypt: "ถอดรหัส",
+      decrypting: "กำลังถอดรหัส...",
+      incorrectPassword: "รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่",
+      decryptionFailed: "การถอดรหัสล้มเหลว ตรวจสอบบันทึก",
+      encryptedDescription: "ไฟล์นี้ถูกเข้ารหัส เปิดเพื่อดูเนื้อหา",
+    },
   },
   pages: {
     rss: {

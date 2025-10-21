@@ -59,6 +59,15 @@ export default {
     contentMeta: {
       readingTime: ({ minutes }) => `Leitura de ${minutes} min`,
     },
+    encryption: {
+      title: "🛡️ Conteúdo Restrito 🛡️",
+      enterPassword: "Digite a senha",
+      decrypt: "Descriptografar",
+      decrypting: "Descriptografando...",
+      incorrectPassword: "Senha incorreta. Tente novamente.",
+      decryptionFailed: "Descriptografia falhou, verifique os logs",
+      encryptedDescription: "Este arquivo está criptografado. Abra-o para ver o conteúdo.",
+    },
   },
   pages: {
     rss: {

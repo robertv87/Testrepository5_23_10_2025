@@ -59,6 +59,15 @@ export default {
     contentMeta: {
       readingTime: ({ minutes }) => `${minutes} dakika okuma süresi`,
     },
+    encryption: {
+      title: "🛡️ Kısıtlı İçerik 🛡️",
+      enterPassword: "Şifreyi girin",
+      decrypt: "Şifreyi Çöz",
+      decrypting: "Şifre çözülüyor...",
+      incorrectPassword: "Yanlış şifre. Tekrar deneyin.",
+      decryptionFailed: "Şifre çözme başarısız, logları kontrol edin",
+      encryptedDescription: "Bu dosya şifrelenmiş. İçeriği görmek için açın.",
+    },
   },
   pages: {
     rss: {
